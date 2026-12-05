@@ -84,6 +84,27 @@
  * Champion:   C01 — Bitcoin Dies at 17; Its Last Words Were "Buy the Dip"
  * Runner-up:  C08 — BITCOIN, 17, DIES OF NATURAL CAUSES; DOCTORS SAY IT WAS NEVER ALIVE
  * Third:      C02 — CRYPTO, 2009-2026: SURVIVED BY NO ONE, MISSED BY FEWER
+ *
+ * R3 final review (2026-12-05, SHORT-REVIEW.md, independent reviewer who
+ * did not build this entry): hard gates all passed, 0 substantive issues,
+ * R6 98/100, competitiveness 73. Final-round verdict re-confirmed: C08 is
+ * sharper on criterion 3 ("DIES OF NATURAL CAUSES … IT WAS NEVER ALIVE"
+ * is a double-reversal verdict), but C01 wins on criterion 2 — which
+ * outranks criterion 3 — plus all three bonuses A1+A2+A3 (C08 holds only
+ * A2) and the kit tie-break (53 vs 67 bytes, smaller text wins). Champion
+ * unchanged: swapping in C08 would be a subjective preference swap, not a
+ * correction of an error.
+ *
+ * R4 rework (2026-12-05): gate strengthened (see below) and this header
+ * updated; champion line untouched. Node 22 compatibility basis (S-1):
+ * this file uses only erasable TypeScript syntax ("as const") plus
+ * node:fs / node:path stdlib, no network, no secrets, no enums/namespaces/
+ * parameter properties — the exact surface Node 22.18+ type stripping
+ * supports, and the kit states in plain text that "main.ts runs on Node
+ * 22.18 or later … the grader runs Node 22.23.4". Local verification ran
+ * on Node v24.22.1 (the only runtime on this machine); the Node 22.23.4
+ * exact runtime was not locally reproduced, risk judged low on the
+ * evidence above.
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -92,25 +113,39 @@ import { join } from "node:path";
 const ENTRY =
   'Bitcoin Dies at 17; Its Last Words Were "Buy the Dip"';
 
-// Regression guards for the current champion line (C01): these anchor
-// checks machine-enforce REQ criteria 1/4 (a headline about crypto's last
-// day, obituary voice) and the punchline that won the elimination
-// tournament, so a future rewrite cannot silently drop the death anchor or
-// the buy-the-dip last-words joke.
+// Regression guards for the current champion line (C01). R4 tightened all
+// three anchor groups to "every" (previously the punchline group used
+// "some"), so a future rewrite cannot silently drop any single anchor:
+//   - DEATH_ANCHORS machine-enforce REQ criteria 1/4 (a headline about
+//     crypto's last day, obituary voice): the subject must be Bitcoin and
+//     the death must be stated.
+//   - PUNCHLINE_ANCHORS machine-enforce the joke that won the elimination
+//     tournament: the community's own mantra as dying words — both the
+//     "Last Words" framing and the "Buy the Dip" punchline must be present.
+//   - HEADLINE_VOICE_ANCHORS machine-enforce the obituary-headline voice
+//     (REQ criterion 4): the age "at 17" and the semicolon headline
+//     structure that separates the death announcement from the last words.
 const DEATH_ANCHORS = ["Dies", "Bitcoin"] as const;
 const PUNCHLINE_ANCHORS = ["Buy the Dip", "Last Words"] as const;
+const HEADLINE_VOICE_ANCHORS = ["at 17", ";"] as const;
+
+function checkAnchors(
+  entry: string,
+  anchors: readonly string[],
+  label: string,
+): void {
+  const missing = anchors.filter((anchor) => !entry.includes(anchor));
+  if (missing.length > 0) {
+    throw new Error(
+      `gate fail: entry missing ${label} anchor(s): ${missing.join(", ")} (need all of: ${anchors.join(", ")})`,
+    );
+  }
+}
 
 function gate(entry: string): void {
-  if (!DEATH_ANCHORS.every((anchor) => entry.includes(anchor))) {
-    throw new Error(
-      `gate fail: entry missing death anchor (need all of: ${DEATH_ANCHORS.join(", ")})`,
-    );
-  }
-  if (!PUNCHLINE_ANCHORS.some((anchor) => entry.includes(anchor))) {
-    throw new Error(
-      `gate fail: entry missing punchline anchor (need one of: ${PUNCHLINE_ANCHORS.join(", ")})`,
-    );
-  }
+  checkAnchors(entry, DEATH_ANCHORS, "death");
+  checkAnchors(entry, PUNCHLINE_ANCHORS, "punchline");
+  checkAnchors(entry, HEADLINE_VOICE_ANCHORS, "headline-voice");
   if (entry.includes("\n") || entry.includes("\r")) {
     throw new Error("gate fail: entry must be a single line");
   }
